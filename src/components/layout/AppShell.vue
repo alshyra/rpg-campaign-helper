@@ -104,6 +104,7 @@ const eyebrow = computed(() => {
   if (route.name === "settings") return "Système";
   if (route.name === "character-create") return "Création";
   if (route.name === "character-edit") return "Édition";
+  if (route.name === "dice") return "Table";
   return "Aventurier";
 });
 
@@ -112,6 +113,7 @@ const title = computed(() => {
   if (route.name === "settings") return "Réglages";
   if (route.name === "character-create") return "Nouveau héros";
   if (route.name === "character-edit") return characterName.value || "Modifier héros";
+  if (route.name === "dice") return "Dés";
   return characterName.value || "Héros";
 });
 

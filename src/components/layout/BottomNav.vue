@@ -1,6 +1,6 @@
 <template>
   <nav
-    class="bottom-nav fixed bottom-3.5 left-1/2 z-10 grid w-[min(96vw,620px)] -translate-x-1/2 md:left-0 md:w-full md:translate-x-0 grid-cols-5 gap-1.5 rounded-3xl border border-(--line) bg-[rgba(17,12,9,0.94)] p-2 shadow-[0_22px_50px_rgba(0,0,0,0.45)] backdrop-blur-[18px]"
+    class="bottom-nav fixed bottom-3.5 left-1/2 z-10 grid w-[min(96vw,620px)] -translate-x-1/2 md:left-0 md:w-full md:translate-x-0 grid-cols-6 gap-1.5 rounded-3xl border border-(--line) bg-[rgba(17,12,9,0.94)] p-2 shadow-[0_22px_50px_rgba(0,0,0,0.45)] backdrop-blur-[18px]"
     aria-label="Navigation principale"
   >
     <RouterLink
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { Backpack, NotebookText, Sword, UserRound, Wand2 } from "@lucide/vue";
+import { Backpack, Dices, NotebookText, Sword, UserRound, Wand2 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
 import { computed } from "vue";
 import { RouterLink, useRoute } from "vue-router";
@@ -43,12 +43,13 @@ const itemDefs = [
   { name: "spells", label: "Grimoire", icon: Wand2 },
   { name: "skills", label: "Compétences", icon: Sword },
   { name: "notes", label: "Notes", icon: NotebookText },
+  { name: "dice", label: "Dés", icon: Dices, to: "/dice" },
 ];
 
 const items = computed(() =>
   itemDefs.map((def) => ({
     ...def,
-    to: `/characters/${characterId.value}/${def.name}`,
+    to: def.to ?? `/characters/${characterId.value}/${def.name}`,
   })),
 );
 </script>
