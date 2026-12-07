@@ -1,7 +1,6 @@
 services:
   rpg-helper:
-    image: ghcr.io/alshyra/rpg-campaign-helper:${IMAGE_TAG:-latest}
-    pull_policy: always
+    image: rpg-helper:1.0.0
     build:
       context: .
       dockerfile: deploy/Dockerfile
