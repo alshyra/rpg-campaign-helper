@@ -19,14 +19,24 @@ export const useCharacterStore = defineStore("character", () => {
   // Au démarrage : on récupère la version serveur. Last-write-wins sur `updatedAt`.
   // `skipNextAutoSave` évite de renvoyer au serveur ce qu'on vient d'en recevoir.
   let skipNextAutoSave = false;
+  // Tant que le premier pull n'est pas terminé, on n'envoie rien au serveur :
+  // un localStorage vide ne doit pas écraser la sauvegarde distante.
+  let syncReady = false;
 
   void serverSync.pullRemote().then((remote) => {
-    if (!remote) return;
-    window.localStorage.setItem("rpg-player-helper::onboarding-seen", "true");
-    if ((remote.updatedAt ?? "0") > (stored.value.updatedAt ?? "0")) {
-      skipNextAutoSave = true;
-      stored.value = remote;
+    if (remote) {
+      window.localStorage.setItem("rpg-player-helper::onboarding-seen", "true");
+      const remoteCampaigns = Array.isArray(remote.campaigns) ? remote.campaigns.length : 0;
+      const localCampaigns = stored.value.campaigns.length;
+      const remoteIsNewer = (remote.updatedAt ?? "0") > (stored.value.updatedAt ?? "0");
+      // Une base locale vide ne gagne jamais contre des personnages distants,
+      // même si son horodatage est plus récent (premier lancement, cache vidé…).
+      if ((remoteCampaigns > 0 && localCampaigns === 0) || remoteIsNewer) {
+        skipNextAutoSave = true;
+        stored.value = remote;
+      }
     }
+    syncReady = true;
   });
 
   const state = computed<CharacterState | null>(() => {
@@ -292,7 +302,7 @@ export const useCharacterStore = defineStore("character", () => {
       window.localStorage.setItem(CAMPAIGNS_STORAGE_KEY, JSON.stringify(valueWithTs));
       window.localStorage.removeItem(SINGLE_STORAGE_KEY);
 
-      if (skipNextAutoSave) {
+      if (!syncReady || skipNextAutoSave) {
         skipNextAutoSave = false;
         return;
       }

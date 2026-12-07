@@ -22,6 +22,12 @@ type UserState = {
 
 const EMPTY_STATE: UserState = { rev: 0, updatedAt: "", savedAt: "", data: null };
 
+function campaignCount(data: unknown): number {
+  if (!data || typeof data !== "object") return 0;
+  const campaigns = (data as { campaigns?: unknown }).campaigns;
+  return Array.isArray(campaigns) ? campaigns.length : 0;
+}
+
 const locks = new Map<string, Promise<unknown>>();
 
 function safeUsername(raw: string): string {
@@ -127,6 +133,15 @@ async function handleApi(request: Request, url: URL, username: string): Promise<
 
     const saved = await withUserLock(username, async () => {
       const current = await readState(username);
+      // Garde-fou : un client fraîchement installé (localStorage vide) ne doit pas
+      // écraser une sauvegarde serveur non vide. Suppression volontaire = ?allowEmpty=1.
+      if (
+        url.searchParams.get("allowEmpty") !== "1" &&
+        campaignCount(current.data) > 0 &&
+        campaignCount(data) === 0
+      ) {
+        return null;
+      }
       const envelope: StoredEnvelope = {
         rev: current.rev + 1,
         updatedAt,
@@ -136,6 +151,10 @@ async function handleApi(request: Request, url: URL, username: string): Promise<
       await writeStateAtomic(username, envelope);
       return envelope;
     });
+
+    if (!saved) {
+      return json({ error: "refuse_empty_overwrite" }, 409);
+    }
 
     return json({ user: username, rev: saved.rev, updatedAt: saved.updatedAt, savedAt: saved.savedAt });
   }
