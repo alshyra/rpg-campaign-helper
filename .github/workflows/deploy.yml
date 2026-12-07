@@ -1,43 +1,52 @@
-name: Deploy to Netlify
+name: Build & deploy
 
 on:
   push:
-    branches:
-      - main # déploiement en production sur main
-  pull_request:
-    branches:
-      - main # déploiement preview sur chaque PR
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   build-and-deploy:
+    name: Build & Deploy
     runs-on: ubuntu-latest
-    env:
-      VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }} # defined in github action secrets
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Login to ghcr.io
+        uses: docker/login-action@v3
         with:
-          bun-version: latest
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install dependencies
-        run: bun install  # bun ci n'existe pas
-
-      - name: Build
-        run: bun run build
-
-      - name: Deploy to Netlify
-        uses: nwtgck/actions-netlify@v3
+      - name: Build and push
+        uses: docker/build-push-action@v6
         with:
-          publish-dir: dist
-          production-branch: main
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          deploy-message: "Deploy from GitHub Actions — ${{ github.sha }}"
-          enable-pull-request-comment: true
-          enable-commit-comment: true
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/alshyra/rpg-campaign-helper:latest
+            ghcr.io/alshyra/rpg-campaign-helper:${{ github.sha }}
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.VPS_IP }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy on VPS
+        run: |
+          ssh "${{ secrets.VPS_USER }}@${{ secrets.VPS_IP }}" << 'EOF'
+            cd /opt/rpg-campaign-helper
+            git fetch --prune origin
+            git reset --hard origin/main
+            docker compose pull rpg-helper
+            docker compose up -d rpg-helper
+            docker image prune -f
+          EOF

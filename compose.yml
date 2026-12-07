@@ -1,0 +1,38 @@
+services:
+  rpg-helper:
+    image: ghcr.io/alshyra/rpg-campaign-helper:${IMAGE_TAG:-latest}
+    pull_policy: always
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    container_name: rpg-helper
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      DATA_DIR: /data
+    volumes:
+      - rpg-data:/data
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.rpghelper.rule=Host(`rpg-helper.alshyra.fr`)
+      - traefik.http.routers.rpghelper.entrypoints=websecure
+      - traefik.http.routers.rpghelper.tls.certresolver=ovh
+      - traefik.http.routers.rpghelper.middlewares=auth@file
+      - traefik.http.services.rpghelper.loadbalancer.server.port=3000
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  rpg-data:
+    name: rpg-helper-data
+
+networks:
+  traefik:
+    external: true

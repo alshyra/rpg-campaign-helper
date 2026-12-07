@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref, watch } from "vue";
 
-import { useDriveSync } from "../composables/useDriveSync";
+import { useServerSync } from "../composables/useServerSync";
 import type { CharacterState, InventoryItem, NoteEntry, Profile, Skill, Spell, Stat } from "../types/character";
 import {
   CAMPAIGNS_STORAGE_KEY,
@@ -14,28 +14,20 @@ import {
 
 export const useCharacterStore = defineStore("character", () => {
   const stored = ref<StoredState>(parseStoredState());
-  const driveSync = useDriveSync();
+  const serverSync = useServerSync();
 
-  // When Drive connects, pull remote data and apply if newer (last-write-wins)
-  watch(
-    () => driveSync.isConnected.value,
-    async (connected) => {
-      if (!connected) return;
-      try {
-        const remote = await driveSync.load();
-        if (remote) {
-          // Returning user restoring from Drive — skip onboarding
-          window.localStorage.setItem("rpg-player-helper::onboarding-seen", "true");
-          if ((remote.updatedAt ?? "0") > (stored.value.updatedAt ?? "0")) {
-            stored.value = remote;
-          }
-        }
-      } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        console.error("Drive on-connect load error:", message);
-      }
-    },
-  );
+  // Au démarrage : on récupère la version serveur. Last-write-wins sur `updatedAt`.
+  // `skipNextAutoSave` évite de renvoyer au serveur ce qu'on vient d'en recevoir.
+  let skipNextAutoSave = false;
+
+  void serverSync.pullRemote().then((remote) => {
+    if (!remote) return;
+    window.localStorage.setItem("rpg-player-helper::onboarding-seen", "true");
+    if ((remote.updatedAt ?? "0") > (stored.value.updatedAt ?? "0")) {
+      skipNextAutoSave = true;
+      stored.value = remote;
+    }
+  });
 
   const state = computed<CharacterState | null>(() => {
     if (!stored.value.activeCampaignId) {
@@ -287,22 +279,17 @@ export const useCharacterStore = defineStore("character", () => {
 
   watch(
     stored,
-    async (value) => {
+    (value) => {
       const valueWithTs: StoredState = { ...value, updatedAt: new Date().toISOString() };
       window.localStorage.setItem(CAMPAIGNS_STORAGE_KEY, JSON.stringify(valueWithTs));
       window.localStorage.removeItem(SINGLE_STORAGE_KEY);
-      if (driveSync.isConnected.value) {
-        try {
-          await driveSync.save(valueWithTs);
-        } catch (e) {
-          const message = e instanceof Error ? e.message : String(e);
-          console.error("Drive save error:", message);
-          // If token is gone (e.g. expired), mark as disconnected so UI shows reconnect
-          if (e instanceof Error && e.message.includes("reconnect")) {
-            driveSync.disconnect();
-          }
-        }
+
+      if (skipNextAutoSave) {
+        skipNextAutoSave = false;
+        return;
       }
+
+      serverSync.markDirty(valueWithTs);
     },
     { deep: true },
   );

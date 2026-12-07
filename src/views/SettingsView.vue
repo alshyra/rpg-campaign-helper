@@ -1,6 +1,6 @@
 <template>
   <div class="grid gap-6">
-    <DrivePanel />
+    <SyncPanel />
 
     <NoCharacterEmpty v-if="!character" />
     <BackupPanel v-else />
@@ -13,7 +13,7 @@ import { computed } from "vue";
 
 import NoCharacterEmpty from "../components/character/NoCharacterEmpty.vue";
 import BackupPanel from "../components/profile/BackupPanel.vue";
-import DrivePanel from "../components/profile/DrivePanel.vue";
+import SyncPanel from "../components/profile/SyncPanel.vue";
 import { useCharacterStore } from "../stores/character";
 
 const characterStore = useCharacterStore();
