@@ -5,7 +5,7 @@
         :model-value="name"
         label="Nom"
         required
-        @update:model-value="emit('update:name', $event)"
+        @update:model-value="emit('update:name', String($event))"
       />
       <FormField label="Espèce">
         <Select
