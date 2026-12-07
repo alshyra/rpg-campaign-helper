@@ -229,6 +229,14 @@ export const useCharacterStore = defineStore("character", () => {
     }));
   };
 
+  const updateNote = (id: string, patch: Partial<Omit<NoteEntry, "id" | "createdAt">>) => {
+    updateActiveCharacter((character) => ({
+      ...character,
+      notes: character.notes.map((note) => (note.id === id ? { ...note, ...patch } : note)),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   const addSpell = (spell: Omit<Spell, "id">) => {
     updateActiveCharacter((character) => ({
       ...character,
@@ -315,6 +323,7 @@ export const useCharacterStore = defineStore("character", () => {
     updateInventoryItem,
     addNote,
     removeNote,
+    updateNote,
     addSpell,
     removeSpell,
     updateSpell,
