@@ -5,6 +5,15 @@ import { VitePWA } from "vite-plugin-pwa";
 import VueDevTools from "vite-plugin-vue-devtools";
 
 export default defineConfig({
+  server: {
+    proxy: {
+      // En dev, l'API Bun tourne séparément (DATA_DIR=./data bun run server/index.ts).
+      "/api": {
+        target: "http://localhost:3000",
+        headers: { "x-authentik-username": "dev" },
+      },
+    },
+  },
   plugins: [
     tailwindcss(),
     vue(),
