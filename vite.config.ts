@@ -21,6 +21,13 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["apple-touch-icon.svg"],
+      // Pas de précache du shell ni de fallback de navigation : les navigations
+      // doivent atteindre Traefik pour déclencher la redirection Authentik.
+      // Seuls les assets sont précachés (voir ticket 008).
+      workbox: {
+        globPatterns: ["**/*.{js,css,svg,png,ico,woff,woff2,webmanifest}"],
+        navigateFallback: null,
+      },
       manifest: {
         name: "rpg-player-helper",
         short_name: "RPG Helper",

@@ -30,7 +30,11 @@
           v-else-if="status === 'offline'"
           class="m-0 text-xs text-stone-500"
         >
-          {{ lastError ?? "Nouvelle tentative automatique toutes les 30 s." }}
+          {{
+            sessionExpired
+              ? "Ta session a expiré. Reconnecte-toi pour reprendre la synchronisation."
+              : (lastError ?? "Nouvelle tentative automatique toutes les 30 s.")
+          }}
         </p>
         <p
           v-else
@@ -53,9 +57,22 @@
     </div>
 
     <Button
+      v-if="sessionExpired"
+      variant="secondary"
+      class="w-full justify-start gap-3 rounded-xl border-transparent bg-amber-500/10 p-4 font-bold text-amber-300 transition-all hover:bg-amber-500/20"
+      @click="reconnect"
+    >
+      <LogIn
+        class="h-5 w-5"
+        :stroke-width="1.8"
+      />
+      <span>Se reconnecter</span>
+    </Button>
+
+    <Button
       variant="secondary"
       class="w-full justify-start gap-3 rounded-xl border-transparent bg-stone-800/30 p-4 font-bold text-amber-400 transition-all hover:bg-stone-800"
-      :disabled="status === 'saving'"
+      :disabled="status === 'saving' || sessionExpired"
       @click="handleSync"
     >
       <RefreshCw
@@ -73,13 +90,13 @@
 </template>
 
 <script setup lang="ts">
-import { CloudOff, CloudUpload, Loader2, RefreshCw } from "@lucide/vue";
+import { CloudOff, CloudUpload, Loader2, LogIn, RefreshCw } from "@lucide/vue";
 import { computed } from "vue";
 
 import { useServerSync } from "../../composables/useServerSync";
 import Button from "../ui/Button.vue";
 
-const { status, lastSyncedAt, lastError, user, flushNow } = useServerSync();
+const { status, lastSyncedAt, lastError, user, sessionExpired, flushNow, reconnect } = useServerSync();
 
 const statusLabel = computed(() => {
   if (status.value === "saving") return "Sauvegarde…";
